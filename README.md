@@ -47,6 +47,12 @@ This repo solves that by:
   for commercial use. Export it with
   `python model_export/export_segformer_ade20k.py` (needs `torch`,
   `transformers`, `onnx`). It returns 512×512 logits, matching the model input.
+* [FlexGlue](https://github.com/cvg/FlexGlue) matches any detector's keypoints
+  through dense features. It is two models: a descriptor, run once per image, and
+  a matcher, run once per pair with up to 4096 keypoints per image on TensorRT. The
+  descriptor contains a DINOv3 backbone under the
+  [DINOv3 License](model_repository/flexglue_descriptor_onnx/DINOv3_LICENSE.md);
+  the rest is MIT. Export both with `model_export/export_flexglue.py`.
 
 ## 🏗️ Architecture
 
@@ -100,6 +106,12 @@ python triton_client/depthanything3.py
 ```bash
 python triton_client/segformer.py --image assets/notre_dame_1.jpg
 ```
+
+```bash
+python triton_client/flexglue.py --output assets/flexglue_result.jpg
+```
+
+![flexglue example](assets/flexglue_result.jpg)
 
 
 ## ⚙️ ONNX vs TensorRT

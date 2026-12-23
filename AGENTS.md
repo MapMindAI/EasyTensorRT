@@ -17,6 +17,7 @@ Mandatory rules for AI coding agents contributing to this repo. Direct user inst
 ├── triton_client/                # One gRPC client and example per model.
 │   ├── superpoint.py             # Keypoints and descriptors.
 │   ├── lightglue.py              # Matches between two images' SuperPoint features.
+│   ├── flexglue.py               # Matches between any keypoints, through dense features.
 │   ├── depthanything3.py         # Depth, confidence, and cameras for five views.
 │   ├── salad.py                  # Global image descriptors.
 │   ├── segformer.py              # ADE20K semantic segmentation.
