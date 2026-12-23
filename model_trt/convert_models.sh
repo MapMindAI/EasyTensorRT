@@ -103,6 +103,7 @@ else
 fi
 
 
+# --stronglyTyped keeps the float32 parts of the FlexGlue models in float32; --fp16 gave wrong matches.
 mkdir -p /repo/model_repository_trt/flexglue_descriptor_trt/1
 output_file=/repo/model_repository_trt/flexglue_descriptor_trt/1/flexglue_descriptor_512x512_fp16.plan
 if [ -f ${output_file} ]; then
@@ -110,8 +111,7 @@ if [ -f ${output_file} ]; then
 else
   echo "============== Create FlexGlue descriptor plan file =============="
 	/usr/src/tensorrt/bin/trtexec --onnx=/repo/model_repository/flexglue_descriptor_onnx/1/flexglue_descriptor_512x512_fp16.onnx \
-		  --fp16 \
-		  --precisionConstraints=obey \
+		  --stronglyTyped \
 		  --saveEngine=${output_file}
 fi
 
@@ -126,7 +126,6 @@ else
 			--minShapes='kpts0':1x1x2,'kpts1':1x1x2 \
 			--optShapes='kpts0':1x512x2,'kpts1':1x512x2 \
 			--maxShapes='kpts0':1x4096x2,'kpts1':1x4096x2 \
-		  --fp16 \
-		  --precisionConstraints=obey \
+		  --stronglyTyped \
 		  --saveEngine=${output_file}
 fi

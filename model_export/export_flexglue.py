@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import onnx
+import onnxscript.optimizer
 import torch
 
 MODEL_REPOSITORY = Path(__file__).resolve().parents[1] / "model_repository"
@@ -53,6 +54,14 @@ def resolve_cast_like(path):
     onnx.save(model, str(path))
 
 
+def fold_constants(path):
+    """TensorRT needs constant axes, which the exporter leaves as expressions."""
+    model = onnxscript.optimizer.optimize(onnx.load(str(path)))
+    del model.graph.value_info[:]
+    onnx.checker.check_model(model)
+    onnx.save(model, str(path))
+
+
 class HalfDescriptor(torch.nn.Module):
     """Dense features in float16, from and to float32."""
 
@@ -85,10 +94,13 @@ def chunked_attention(query, key, value):
     """Attention on (B, N, H, D) tensors, a chunk of queries at a time to bound GPU memory."""
     query, key, value = (x.transpose(1, 2) for x in (query, key, value))
     key = key.transpose(-2, -1) / key.shape[-1] ** 0.5
-    chunks = [
-        torch.softmax(chunk @ key, dim=-1) @ value
-        for chunk in query.split(ATTENTION_CHUNK_SIZE, dim=2)
-    ]
+    chunks = []
+    # Sliced, not split: TensorRT does not support the ONNX sequences of a split.
+    for start in range(0, query.shape[2], ATTENTION_CHUNK_SIZE):
+        logits = query[:, :, start : start + ATTENTION_CHUNK_SIZE] @ key
+        # TensorRT can give NaN without this; amax would run ONNX Runtime out of memory.
+        logits = logits - torch.nn.functional.max_pool2d(logits, (1, key.shape[-1]))
+        chunks.append(torch.softmax(logits, dim=-1) @ value)
     return torch.cat(chunks, dim=2).transpose(1, 2).flatten(-2)
 
 
@@ -111,6 +123,7 @@ def export_matcher(exporter, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     exporter.export_matcher(matcher, output, IMAGE_SIZE, OPSET, fp16=True, fused=False)
     resolve_cast_like(output)
+    fold_constants(output)
     print(f"Wrote {output}")
 
 
