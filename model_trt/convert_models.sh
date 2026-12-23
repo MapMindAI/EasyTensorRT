@@ -101,3 +101,32 @@ else
 		  --precisionConstraints=obey \
 		  --saveEngine=${output_file}
 fi
+
+
+mkdir -p /repo/model_repository_trt/flexglue_descriptor_trt/1
+output_file=/repo/model_repository_trt/flexglue_descriptor_trt/1/flexglue_descriptor_512x512_fp16.plan
+if [ -f ${output_file} ]; then
+  echo "============== FlexGlue descriptor plan file exist =============="
+else
+  echo "============== Create FlexGlue descriptor plan file =============="
+	/usr/src/tensorrt/bin/trtexec --onnx=/repo/model_repository/flexglue_descriptor_onnx/1/flexglue_descriptor_512x512_fp16.onnx \
+		  --fp16 \
+		  --precisionConstraints=obey \
+		  --saveEngine=${output_file}
+fi
+
+mkdir -p /repo/model_repository_trt/flexglue_matcher_trt/1
+output_file=/repo/model_repository_trt/flexglue_matcher_trt/1/flexglue_matcher_512x512_fp16.plan
+if [ -f ${output_file} ]; then
+  echo "============== FlexGlue matcher plan file exist =============="
+else
+  echo "============== Create FlexGlue matcher plan file =============="
+  # The keypoint counts are the only dynamic dimensions.
+	/usr/src/tensorrt/bin/trtexec --onnx=/repo/model_repository/flexglue_matcher_onnx/1/flexglue_matcher_512x512_fp16.onnx \
+			--minShapes='kpts0':1x1x2,'kpts1':1x1x2 \
+			--optShapes='kpts0':1x512x2,'kpts1':1x512x2 \
+			--maxShapes='kpts0':1x4096x2,'kpts1':1x4096x2 \
+		  --fp16 \
+		  --precisionConstraints=obey \
+		  --saveEngine=${output_file}
+fi
